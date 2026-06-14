@@ -1,28 +1,91 @@
-from flask import Flask
-from flask import render_template
-from flask import request
-from flask import jsonify
+import gradio as gr
 
 from chatbot import get_response
 
-app = Flask(__name__)
+from tools.inventory_tools import get_inventory_status
+from tools.approval_tools import get_approval_status
+from tools.ticket_tools import get_ticket_summary
 
-@app.route("/")
-def home():
-    return render_template("index.html")
 
-@app.route("/chat", methods=["POST"])
-def chat():
+def chat(message, history):
 
-    data = request.get_json()
+    return get_response(message)
 
-    response = get_response(
-        data["message"]
+
+with gr.Blocks(
+    theme=gr.themes.Monochrome(),
+    title="iBOS ERP AI Support Agent"
+) as demo:
+
+    gr.Markdown(
+        """
+# 🤖 iBOS ERP AI Support Agent
+
+ERP Training • Support • Automation
+"""
     )
 
-    return jsonify({
-        "response": response
-    })
+    with gr.Row():
 
-if __name__ == "__main__":
-    app.run(debug=True)
+        # SIDEBAR
+
+        with gr.Column(scale=1):
+
+            gr.Markdown("## Quick Actions")
+
+            approval_btn = gr.Button("📋 Approval Status")
+
+            inventory_btn = gr.Button("📦 Inventory")
+
+            ticket_btn = gr.Button("🎫 Tickets")
+
+            gr.Button("👤 User Status")
+
+            gr.Button("💰 Sales Report")
+
+            gr.Button("🏭 Supplier Request")
+
+        # CHAT
+
+        with gr.Column(scale=3):
+
+            chatbot = gr.ChatInterface(
+                fn=lambda msg, history: get_response(msg),
+                type="messages"
+            )
+
+    gr.Markdown("---")
+
+    with gr.Row():
+
+        approval_box = gr.Textbox(
+            label="Approval Panel",
+            lines=5
+        )
+
+        inventory_box = gr.Textbox(
+            label="Inventory Panel",
+            lines=5
+        )
+
+        ticket_box = gr.Textbox(
+            label="Ticket Panel",
+            lines=5
+        )
+
+    approval_btn.click(
+        fn=get_approval_status,
+        outputs=approval_box
+    )
+
+    inventory_btn.click(
+        fn=get_inventory_status,
+        outputs=inventory_box
+    )
+
+    ticket_btn.click(
+        fn=get_ticket_summary,
+        outputs=ticket_box
+    )
+
+demo.launch()
